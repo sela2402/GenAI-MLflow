@@ -1,6 +1,8 @@
 """The GenAI app: answers questions about MLflow with the model we choose."""
 import mlflow
 from dotenv import load_dotenv
+from mlflow.anthropic import autolog as anthropic_autolog
+from mlflow.openai import autolog as openai_autolog
 
 load_dotenv()
 
@@ -10,12 +12,13 @@ SYSTEM_PROMPT = (
 )
 
 # Automatic tracing: every model call is recorded in MLflow.
-mlflow.anthropic.autolog()
-mlflow.openai.autolog()
+anthropic_autolog()
+openai_autolog()
 
 
 def _ask_anthropic(model: str, question: str) -> str:
     from anthropic import Anthropic
+    from anthropic.types import TextBlock
 
     client = Anthropic()
     message = client.messages.create(
@@ -24,7 +27,8 @@ def _ask_anthropic(model: str, question: str) -> str:
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": question}],
     )
-    return message.content[0].text
+    text_blocks = [block.text for block in message.content if isinstance(block, TextBlock)]
+    return "\n".join(text_blocks) if text_blocks else ""
 
 
 def _ask_openai(model: str, question: str) -> str:
@@ -38,7 +42,8 @@ def _ask_openai(model: str, question: str) -> str:
             {"role": "user", "content": question},
         ],
     )
-    return response.choices[0].message.content
+    content = response.choices[0].message.content
+    return content if content is not None else ""
 
 
 @mlflow.trace  # groups the whole function into one trace
