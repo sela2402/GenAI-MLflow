@@ -1,0 +1,5 @@
+mlflow>=3.4
+anthropic
+openai
+python-dotenv
+# If the judge complains about a missing package, also run: pip install litellm
